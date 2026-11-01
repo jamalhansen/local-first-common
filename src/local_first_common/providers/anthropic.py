@@ -5,6 +5,11 @@ from typing import Any, ClassVar
 
 from .base import BaseProvider
 
+# claude-sonnet-5 and later think before answering, and the hidden reasoning counts against
+# max_tokens. At 4096, a long structured reply (the curator's 5-work exhibition) was cut off
+# mid-string and failed JSON parsing (2026-10-31, curator-agent's first scheduled run).
+_MAX_OUTPUT_TOKENS = 16000
+
 logger = logging.getLogger(__name__)
 
 try:
@@ -112,7 +117,7 @@ class AnthropicProvider(BaseProvider):
             client = _Anthropic(api_key=self.api_key)
             message = client.messages.create(
                 model=self.model,
-                max_tokens=4096,
+                max_tokens=_MAX_OUTPUT_TOKENS,
                 system=actual_system,
                 messages=messages,
             )
@@ -170,7 +175,7 @@ class AnthropicProvider(BaseProvider):
             client = _AsyncAnthropic(api_key=self.api_key)
             message = await client.messages.create(
                 model=self.model,
-                max_tokens=4096,
+                max_tokens=_MAX_OUTPUT_TOKENS,
                 system=actual_system,
                 messages=messages,
             )

@@ -438,6 +438,23 @@ class TestAnthropicProvider:
 
         assert result == "hello"
 
+    def test_complete_leaves_room_for_reasoning_in_max_tokens(self, monkeypatch):
+        # Hidden reasoning counts against max_tokens; 4096 truncated long JSON replies.
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+        mock_content = MagicMock()
+        mock_content.text = "hello"
+        mock_message = MagicMock()
+        mock_message.content = [mock_content]
+
+        with patch("local_first_common.providers.anthropic._Anthropic") as mock_cls:
+            mock_client = MagicMock()
+            mock_client.messages.create.return_value = mock_message
+            mock_cls.return_value = mock_client
+
+            AnthropicProvider().complete("sys", "usr")
+
+        assert mock_client.messages.create.call_args.kwargs["max_tokens"] >= 16000
+
     def test_complete_returns_dict_with_response_model(self, monkeypatch):
         monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
         mock_content = MagicMock()
