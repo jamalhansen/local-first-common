@@ -116,3 +116,13 @@ class TestBlueskyLogging:
         with patch("local_first_common.social.bluesky.requests.get", return_value=resp):
             bluesky.fetch_posts(["ai"])
         assert not db.exists()
+
+    def test_sort_and_since_are_sent_only_when_given(self):
+        resp = MagicMock()
+        resp.json.return_value = {"posts": []}
+        with patch("local_first_common.social.bluesky.requests.get", return_value=resp) as get:
+            bluesky.fetch_posts(["ai"])
+            bluesky.fetch_posts(["ai"], sort="top", since="2026-12-20T00:00:00Z")
+        sent = [c.kwargs["params"] for c in get.call_args_list]
+        assert sent[0] == {"q": "ai", "limit": 25}
+        assert sent[1] == {"q": "ai", "limit": 25, "sort": "top", "since": "2026-12-20T00:00:00Z"}

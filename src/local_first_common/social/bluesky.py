@@ -81,8 +81,13 @@ def fetch_posts(
     limit: int = 25,
     tool: Tool | None = None,
     db_path: str | Path | None = None,
+    sort: str | None = None,
+    since: str | None = None,
 ) -> list[dict]:
     """Search Bluesky for posts matching keywords.
+
+    ``sort``: "top" (most engaged) or "latest"; ``since``: ISO 8601 time to search from.
+    Left out, Bluesky's own defaults apply.
 
     ``tool``: registered ``Tool`` (via ``register_tool()``) to log this call under
     in ``api_call_log``. Optional — omit for no logging.
@@ -91,6 +96,7 @@ def fetch_posts(
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
+    options = {k: v for k, v in (("sort", sort), ("since", since)) if v}
     all_posts = []
     seen_uris = set()
 
@@ -100,7 +106,7 @@ def fetch_posts(
             try:
                 resp = requests.get(
                     _SEARCH_URL,
-                    params={"q": keyword, "limit": limit},
+                    params={"q": keyword, "limit": limit, **options},
                     headers=headers,
                     timeout=10,
                 )
