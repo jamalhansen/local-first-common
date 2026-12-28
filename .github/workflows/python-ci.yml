@@ -135,7 +135,19 @@ jobs:
           uv export --frozen --no-hashes --no-emit-project --no-emit-workspace -q \
             | grep -E '^[A-Za-z0-9_.-]+==' > "$RUNNER_TEMP/requirements.txt" || true
           if [ ! -s "$RUNNER_TEMP/requirements.txt" ]; then echo "no third-party dependencies"; exit 0; fi
-          uvx pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip
+          # .pip-audit-accepted ("ID  # why", the file personal-infra's repo-health-run
+          # also reads): advisories with no fixed release whose code path the repo
+          # never runs. Each one is shown as a warning on every run, not hidden.
+          ignores=()
+          if [ -f .pip-audit-accepted ]; then
+            while IFS= read -r line; do
+              id=$(printf '%s' "${line%%#*}" | tr -d '[:space:]')
+              if [ -z "$id" ]; then continue; fi
+              ignores+=(--ignore-vuln "$id")
+              echo "::warning title=accepted advisory::${id} is accepted in .pip-audit-accepted. Remove the line once a fixed release exists."
+            done < .pip-audit-accepted
+          fi
+          uvx pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip "${ignores[@]}"
 
       - name: Secrets in git history (gitleaks)
         id: secrets
